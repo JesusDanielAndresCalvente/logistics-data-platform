@@ -1,0 +1,46 @@
+name: ETL checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  etl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the ETL and start PostgreSQL
+        run: |
+          docker compose build etl
+          docker compose up -d --wait db
+
+      - name: Run unit and integration tests
+        run: docker compose run --rm -T etl python -m unittest discover -s tests -v
+
+      - name: Run the pipeline and validate the reports
+        run: |
+          docker compose run --rm -T etl python -m logistics.generate
+          docker compose run --rm -T etl
+          counts=$(docker compose exec -T db psql -X -At -v ON_ERROR_STOP=1 -U logistics -d logistics -c \
+            "SELECT (SELECT count(*) FROM orders), (SELECT count(*) FROM shipments), (SELECT count(*) FROM rejected_records);")
+          if [[ "$counts" != "1000|999|5" ]]; then
+            echo "Unexpected counts: $counts"
+            exit 1
+          fi
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U logistics -d logistics < sql/analytics.sql
+
+      - name: Show PostgreSQL logs on failure
+        if: failure()
+        run: docker compose logs db
+
+      - name: Stop the Compose services
+        if: always()
+        run: docker compose down

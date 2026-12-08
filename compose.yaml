@@ -1,0 +1,93 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: logistics
+      POSTGRES_USER: logistics
+      POSTGRES_PASSWORD: local_logistics
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "logistics", "-d", "logistics"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  etl:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://logistics:local_logistics@db:5432/logistics
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+  airflow:
+    profiles: [airflow]
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    command: standalone
+    environment:
+      AIRFLOW_HOME: /opt/airflow/state
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      DATABASE_URL: postgresql://logistics:local_logistics@db:5432/logistics
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - airflow_state:/opt/airflow/state
+    depends_on:
+      db:
+        condition: service_healthy
+  spark:
+    profiles: [spark]
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    environment:
+      DATABASE_URL: postgresql://logistics:local_logistics@db:5432/logistics
+      SPARK_LOCAL_IP: 127.0.0.1
+    volumes:
+      - ./data/parquet:/app/data/parquet
+    depends_on:
+      db:
+        condition: service_healthy
+  azurite:
+    profiles: [azure]
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: azurite-blob --blobHost 0.0.0.0 --disableProductStyleUrl --location /data
+    volumes:
+      - azurite_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('net').connect(10000, '127.0.0.1'); s.on('connect', () => s.end());"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  blob-upload:
+    profiles: [azure]
+    build:
+      context: .
+      dockerfile: Dockerfile.azure
+    environment:
+      AZURE_STORAGE_CONNECTION_STRING: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+    volumes:
+      - ./data/parquet:/app/data/parquet:ro
+    depends_on:
+      azurite:
+        condition: service_healthy
+  dashboard:
+    profiles: [dashboard]
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    environment:
+      DATABASE_URL: postgresql://logistics:local_logistics@db:5432/logistics
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  airflow_state:
+  azurite_data:

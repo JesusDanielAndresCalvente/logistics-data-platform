@@ -1,0 +1,12 @@
+FROM apache/airflow:3.4.0-python3.12
+
+USER root
+RUN install -d -o airflow -g 0 /app /app/data /opt/airflow/state
+USER airflow
+
+WORKDIR /app
+COPY --chown=airflow:0 requirements.txt .
+RUN python -m venv /app/.venv && /app/.venv/bin/pip install --no-cache-dir -r requirements.txt
+COPY --chown=airflow:0 logistics logistics
+COPY --chown=airflow:0 sql sql
+COPY --chown=airflow:0 dags /opt/airflow/dags

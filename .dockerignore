@@ -1,0 +1,13 @@
+*
+!requirements.txt
+!logistics/
+!logistics/**
+!sql/
+!sql/**
+!tests/
+!tests/**
+!dags/
+!dags/**
+!dashboard.py
+!.streamlit/
+!.streamlit/config.toml

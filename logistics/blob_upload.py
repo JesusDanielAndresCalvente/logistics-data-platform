@@ -31,6 +31,7 @@ def upload_once(blob, contents):
     try:
         blob.upload_blob(contents, overwrite=False)
     except ResourceExistsError:
+        # A retry can reuse a blob only if it matches the local file byte for byte.
         if blob.download_blob().readall() != contents:
             raise ValueError(f"Existing blob has different contents: {blob.blob_name}") from None
         return False
@@ -52,6 +53,7 @@ def publish(container, root, snapshot_id):
         uploaded += upload_once(container.get_blob_client(name), contents)
         entries.append({"blob": name, "bytes": len(contents), "sha256": sha256(contents).hexdigest()})
 
+    # Publish the manifest last so consumers can identify a complete upload.
     manifest = json.dumps({"snapshot": snapshot_id, "files": entries}, indent=2).encode("utf-8")
     upload_once(container.get_blob_client(f"{snapshot_id}/manifest.json"), manifest)
     return uploaded, len(files)

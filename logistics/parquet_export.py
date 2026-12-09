@@ -15,6 +15,7 @@ SHIPMENT_SCHEMA = "order_id string, carrier string, status string, delivered_dat
 def read_snapshot(database_url):
     with psycopg.connect(database_url) as connection:
         connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        # Keep the ETL from truncating the source tables during export.
         connection.execute("LOCK TABLE orders, shipments IN ACCESS SHARE MODE")
         orders = connection.execute(
             "SELECT order_id, warehouse, order_date, promised_date, units FROM orders"
@@ -51,6 +52,7 @@ def export_snapshot(spark, orders, shipments, output_directory):
         spark.createDataFrame(shipments, SHIPMENT_SCHEMA).write.parquet(shipment_path)
         metrics = delivery_performance(spark.read.parquet(order_path), spark.read.parquet(shipment_path))
         metrics.write.parquet(str(staged / "delivery_performance"))
+        # Expose the snapshot directory only after all three writes succeed.
         staged.rename(target)
     return target
 

@@ -29,6 +29,7 @@ def generate(directory):
             status, str(delivered) if delivered else None,
         ))))
 
+    # Seed rejects so every run exercises duplicates, invalid units and missing delivery data.
     orders.extend([orders[0].copy(), {**orders[1], "order_id": "ORD-1001", "units": 0}])
     shipments.extend([
         shipments[0].copy(),

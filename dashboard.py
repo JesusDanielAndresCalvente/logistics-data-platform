@@ -38,6 +38,7 @@ def main():
 
     delivered = int(delivery["delivered"].sum())
     late = int(delivery["late"].sum())
+    # Use total deliveries as the denominator so each shipment has equal weight.
     late_rate = f"{100 * late / delivered:.2f}%" if delivered else "—"
     orders_metric, shipments_metric, late_metric, rejects_metric = st.columns(4)
     orders_metric.metric("Orders", f"{int(workload['orders'].sum()):,}")

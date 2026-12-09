@@ -45,6 +45,7 @@ def split_rows(raw, clean, source, rules):
     for reason, invalid in rules:
         reasons.loc[reasons.eq("") & invalid] = reason
 
+    # Deduplicate after validation so an invalid row cannot hide a valid one.
     valid = reasons.eq("")
     duplicates = clean.loc[valid, "order_id"].duplicated()
     reasons.loc[duplicates.index[duplicates]] = "duplicate_order_id"
@@ -92,6 +93,7 @@ def transform(orders, shipments):
 
 
 def load(connection, orders, shipments, rejects):
+    # Replace the snapshot and its rejects together so a failed insert restores both.
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute(SCHEMA.read_text(encoding="utf-8"))
         cursor.execute("TRUNCATE orders, shipments, rejected_records")

@@ -65,6 +65,14 @@ class TransformTests(unittest.TestCase):
         self.assertEqual(valid_orders.loc[1000, "warehouse"], "MAD")
         self.assertIn(("orders.csv", 1, "invalid_units"), [row[:3] for row in rejects])
 
+    def test_units_respect_postgresql_integer_range(self):
+        orders, shipments = fixture()
+        orders.loc[1, "units"] = "2147483647"
+        orders.loc[2, "units"] = "2147483648"
+        valid_orders, _, rejects = transform(orders, shipments)
+        self.assertEqual(valid_orders.loc[1, "units"], 2147483647)
+        self.assertIn(("orders.csv", 3, "invalid_units"), [row[:3] for row in rejects])
+
 
 @unittest.skipUnless(os.getenv("DATABASE_URL"), "requires PostgreSQL")
 class LoadTests(unittest.TestCase):

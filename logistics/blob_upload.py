@@ -5,7 +5,7 @@ import re
 from hashlib import sha256
 from pathlib import Path
 
-from azure.core.exceptions import ResourceExistsError
+from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
 
 
@@ -40,22 +40,31 @@ def upload_once(blob, contents):
 
 def publish(container, root, snapshot_id):
     snapshot, files = snapshot_files(root, snapshot_id)
+    parts = [
+        (f"{snapshot_id}/{path.relative_to(snapshot).as_posix()}", path.read_bytes())
+        for path in files
+    ]
+    entries = [
+        {"blob": name, "bytes": len(contents), "sha256": sha256(contents).hexdigest()}
+        for name, contents in parts
+    ]
+    manifest = json.dumps({"snapshot": snapshot_id, "files": entries}, indent=2).encode("utf-8")
     try:
         container.create_container()
     except ResourceExistsError:
         pass
 
-    entries = []
-    uploaded = 0
-    for path in files:
-        name = f"{snapshot_id}/{path.relative_to(snapshot).as_posix()}"
-        contents = path.read_bytes()
-        uploaded += upload_once(container.get_blob_client(name), contents)
-        entries.append({"blob": name, "bytes": len(contents), "sha256": sha256(contents).hexdigest()})
+    manifest_blob = container.get_blob_client(f"{snapshot_id}/manifest.json")
+    try:
+        published_manifest = manifest_blob.download_blob().readall()
+    except ResourceNotFoundError:
+        published_manifest = None
+    if published_manifest is not None and published_manifest != manifest:
+        raise ValueError(f"Snapshot already published with a different manifest: {snapshot_id}")
 
+    uploaded = sum(upload_once(container.get_blob_client(name), contents) for name, contents in parts)
     # Publish the manifest last so consumers can identify a complete upload.
-    manifest = json.dumps({"snapshot": snapshot_id, "files": entries}, indent=2).encode("utf-8")
-    upload_once(container.get_blob_client(f"{snapshot_id}/manifest.json"), manifest)
+    upload_once(manifest_blob, manifest)
     return uploaded, len(files)
 
 

@@ -1,6 +1,6 @@
 # Publicación del portfolio en GitHub
 
-La versión local v0.6 reúne la ETL, PostgreSQL, Airflow, la exportación a Parquet con PySpark, Azurite, el workflow de pruebas y el dashboard. El nombre propuesto del repositorio es `logistics-data-platform`.
+La v0.6 reúne la ETL, PostgreSQL, Airflow, la exportación a Parquet con PySpark, Azurite, el workflow de pruebas y el dashboard. El proyecto está publicado en el [repositorio logistics-data-platform](https://github.com/JesusDanielAndresCalvente/logistics-data-platform).
 
 ## Qué se comparte
 
@@ -10,12 +10,12 @@ Los archivos de `data/`, incluidas las exportaciones Parquet, se generan en cada
 
 ## Del repositorio local a GitHub
 
-El primer commit representa el estado actual del proyecto. Su fecha y autor proceden de Git al crearlo. El historial posterior reflejará los cambios que se hagan desde ese punto.
+El primer commit contiene la versión inicial que se publicó. Los commits siguientes registran los cambios posteriores, como las mejoras en la documentación y los comentarios del código.
 
-Un repositorio público permite que quien reciba el CV abra el enlace. En un repositorio privado, cada persona que quiera verlo necesita acceso. La publicación consiste en crear el repositorio en la cuenta elegida y subir la rama `main`.
+El enlace del CV abre la rama pública `main`, donde están el README, el código y las instrucciones de ejecución.
 
 ## Qué confirma la primera ejecución remota
 
-En la pestaña **Actions** de GitHub, el flujo se llama **ETL checks**. La primera ejecución debe compilar la imagen, arrancar PostgreSQL, pasar las cuatro pruebas de la ETL, obtener 1.000 pedidos, 999 envíos y 5 rechazos, y ejecutar las consultas SQL. Estos pasos se verificaron localmente en Docker. El estado en GitHub se conoce cuando termina esa primera ejecución remota.
+La primera ejecución de **ETL checks** terminó correctamente en GitHub Actions. Construyó la imagen, arrancó PostgreSQL y pasó las cuatro pruebas de la ETL. La carga produjo **1.000 pedidos, 999 envíos y 5 rechazos**, y las consultas SQL se ejecutaron sin errores. [Ver la primera ejecución](https://github.com/JesusDanielAndresCalvente/logistics-data-platform/actions/runs/48043661126)
 
-La descripción del portfolio puede indicar que Airflow, Spark y el dashboard se demostraron en Docker y que la integración de Blob Storage se verificó con Azurite.
+Airflow, PySpark y el dashboard se verificaron por separado en Docker. La subida y descarga de Parquet mediante el SDK de Azure Blob Storage se comprobaron en local con Azurite.

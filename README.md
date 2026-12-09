@@ -107,7 +107,7 @@ Open [Logistics Performance](http://127.0.0.1:8501). The dashboard uses the same
 
 | Table | Grain | Validation |
 | --- | --- | --- |
-| `orders` | One row per order ID | Known warehouse, valid dates, promise on or after order date, positive whole units |
+| `orders` | One row per order ID | Known warehouse, valid dates, promise on or after order date, positive units within PostgreSQL's integer range |
 | `shipments` | At most one row per order ID | Accepted parent order, carrier present, known status, valid delivery date for delivered orders |
 | `rejected_records` | One row per source and rejected record position | First applicable reason and original field values as JSONB |
 

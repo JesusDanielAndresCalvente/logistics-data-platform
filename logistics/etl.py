@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from logistics.generate import DATA_DIR, ORDER_COLUMNS, SHIPMENT_COLUMNS
 
 SCHEMA = Path(__file__).resolve().parents[1] / "sql" / "schema.sql"
+MAX_UNITS = 2_147_483_647
 LOG = logging.getLogger(__name__)
 
 
@@ -63,7 +64,7 @@ def transform(orders, shipments):
         clean_orders[column] = parse_date(clean_orders[column])
     units = clean_orders["units"]
     clean_orders["units"] = pd.to_numeric(
-        units.where(units.str.fullmatch(r"[0-9]{1,9}", na=False)), errors="coerce"
+        units.where(units.str.fullmatch(r"[0-9]{1,10}", na=False)), errors="coerce"
     )
     clean_orders, order_rejects = split_rows(orders, clean_orders, "orders.csv", [
         ("invalid_order_id", ~clean_orders["order_id"].str.fullmatch(r"ORD-[0-9]{4,}", na=False)),
@@ -71,7 +72,8 @@ def transform(orders, shipments):
         ("invalid_order_dates", clean_orders["order_date"].isna()
          | clean_orders["promised_date"].isna()
          | clean_orders["promised_date"].lt(clean_orders["order_date"])),
-        ("invalid_units", clean_orders["units"].isna() | clean_orders["units"].le(0)),
+        ("invalid_units", clean_orders["units"].isna()
+         | clean_orders["units"].le(0) | clean_orders["units"].gt(MAX_UNITS)),
     ])
 
     clean_shipments = shipments.astype("string").apply(lambda column: column.str.strip())

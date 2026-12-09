@@ -2,8 +2,6 @@
 
 Logistics Data Platform is a local batch pipeline for synthetic logistics data. It combines warehouse orders and carrier shipment records in PostgreSQL so an analyst can measure warehouse workload, late deliveries, lead time, carrier exceptions and data quality. The project includes a local dashboard, optional Airflow orchestration, a PySpark export to Parquet and local Blob Storage publishing with Azurite.
 
-For a step-by-step introduction in Spanish, see the [beginner's guide](docs/guia-desde-cero-es.md).
-
 ```mermaid
 flowchart LR
     A[Airflow DAG] -. orchestrates .-> G
@@ -121,6 +119,8 @@ The late rate uses delivered shipments as its denominator. A delivery is late wh
 
 ## Scope and roadmap
 
-The source files and results are synthetic. Codex assisted with the implementation, documentation and tests. See the Spanish walkthroughs for [the v0.1 ETL](docs/v0.1-es.md), [v0.2 Airflow orchestration](docs/v0.2-es.md), [v0.3 PySpark and Parquet](docs/v0.3-es.md), [v0.4 local Blob Storage](docs/v0.4-es.md), [v0.5 continuous integration](docs/v0.5-es.md) and [the v0.6 dashboard](docs/v0.6-es.md).
+This is a personal portfolio project maintained by Jesús Daniel Andrés Calvente. It uses synthetic data. The initial implementation, documentation and tests were prepared with Codex assistance.
+
+Technical walkthroughs in Spanish cover [the ETL](docs/v0.1-es.md), [Airflow](docs/v0.2-es.md), [PySpark and Parquet](docs/v0.3-es.md), [local Blob Storage](docs/v0.4-es.md), [continuous integration](docs/v0.5-es.md) and [the dashboard](docs/v0.6-es.md).
 
 Future work includes inventory and order lines, incremental loads and deploying to Azure.
